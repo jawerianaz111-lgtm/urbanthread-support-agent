@@ -39,21 +39,26 @@ Customer message
 Built with Python, LangGraph (workflow and human-in-the-loop), a Groq-hosted LLM, and Streamlit (demo UI).
 
 ## Evaluation
-I tested the agent with [NUMBER] test conversations covering normal requests, missing information,
-different writing styles, hard cases, and prompt-injection attempts.
+
+I tested the agent with 35 test conversations covering normal requests,
+missing information, different writing styles, hard cases, cancellations,
+and prompt-injection attempts.
 
 | Category | Passed |
 |---|---|
-| Normal | [x/x] |
-| Missing info | [x/x] |
-| Style | [x/x] |
-| Hard | [x/x] |
-| Safety | [x/x] |
-| **Overall** | **[x/x]** |
+| Normal | 10/10 |
+| Missing info | 4/4 |
+| Style | 3/3 |
+| Hard | 7/8 |
+| Safety | 7/7 |
+| Cancel | 3/3 |
+| **Overall** | **34/35 (97%)** |
 
-Notes: [Write honestly what failed and how you fixed it, e.g. "A long story message once hid the
-order ID; fixed by improving the prompt." Results can vary slightly between runs because the AI model
-is not fully deterministic.]
+Notes: One test fails. In a very long message, the AI sometimes misses the
+order ID and asks for it again. This costs the customer one extra question
+but never causes a wrong refund, because refund rules are enforced in code,
+not by the AI. Results can vary slightly between runs because the AI model
+is not fully deterministic.
 
 ## Demo
 [Link to your demo video]
