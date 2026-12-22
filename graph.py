@@ -8,11 +8,11 @@ from langgraph.graph import END, START, StateGraph
 from langgraph.types import interrupt
 from pydantic import BaseModel
 
-from tools import check_refund_eligibility, lookup_order
+from tools import cancel_order, check_refund_eligibility, lookup_order
 
 load_dotenv()
 
-# Yahan wohi model likhein jo test_llm.py mein chala tha
+# Yahan wohi model likhein jo aap ke paas chal raha hai
 MODEL_NAME = "openai/gpt-oss-120b"
 
 # Demo ke liye date fixed hai, taake output har din ek jaisa aaye
@@ -21,24 +21,25 @@ TODAY = date(2026, 12, 15)
 
 # ---------- AI ka hissa: message se zaroori cheezein nikalna ----------
 class Extraction(BaseModel):
-    intent: Literal["refund", "order_status", "other"]
+    intent: Literal["refund", "order_status", "cancel", "other"]
     order_id: Optional[str] = None
     email: Optional[str] = None
 
 
-llm = ChatGroq(model="openai/gpt-oss-120b", temperature=0)
+llm = ChatGroq(model=MODEL_NAME, temperature=0)
 extractor = llm.with_structured_output(Extraction)
 
 SYSTEM_PROMPT = (
     "You read the messages a customer sent to an online clothing store, in order. "
     "Use ALL the messages together. "
-    "Return the intent: 'refund' if they want money back, 'order_status' if they ask "
-    "where their order is or its status, otherwise 'other'. "
+    "Return the intent: 'refund' if they want money back or want to return an item, "
+    "'order_status' if they ask where their order is or its status, "
+    "'cancel' if they want to cancel an order, otherwise 'other'. "
     "Return order_id as digits only (no # sign) and email exactly as written. "
-    "If the order ID or email is not in the messages, return null. Never guess."
-    "If the customer corrects a detail later, use the latest value."
+    "If the order ID or email is not in the messages, return null. Never guess. "
+    "If the customer corrects a detail later, use the latest value. "
     "The order ID and email may appear anywhere in a long message, even inside a story, "
-    "so read the whole text carefully. "
+    "so read the whole text carefully."
 )
 
 
@@ -59,7 +60,6 @@ def understand_node(state: State) -> dict:
     conversation = "\n".join(history)
     try:
         result = extractor.invoke([("system", SYSTEM_PROMPT), ("human", conversation)])
-        
     except Exception as e:
         print(f"[AI ERROR] {type(e).__name__}: {str(e)[:200]}")
         if type(e).__name__ == "RateLimitError":
@@ -72,17 +72,15 @@ def understand_node(state: State) -> dict:
         "order_id": (result.order_id or "").strip(),
         "email": (result.email or "").strip().lower(),
     }
-    
 
 
 # ---------- Code ka hissa: rules aur faislay ----------
 def ask_info_node(state: State) -> dict:
-    history = state.get("history", []) + [state["message"]]
     return {"reply": "Please share your order ID and the email used for the order, so I can help."}
 
 
 def other_node(state: State) -> dict:
-    return {"reply": "I can help with refunds and order status. Could you tell me what you need?"}
+    return {"reply": "I can help with refunds, cancellations and order status. Could you tell me what you need?"}
 
 
 def lookup_node(state: State) -> dict:
@@ -97,6 +95,14 @@ def not_found_node(state: State) -> dict:
 def status_node(state: State) -> dict:
     order = state["order_result"]["order"]
     return {"reply": f"Your order for {order['item']} is {order['status']}."}
+
+
+def cancel_node(state: State) -> dict:
+    order = state["order_result"]["order"]
+    result = cancel_order(order)
+    if result["ok"]:
+        return {"reply": f"Your order for {order['item']} has been cancelled."}
+    return {"reply": f"Sorry, this order can't be cancelled: {result['reason']}."}
 
 
 def eligibility_node(state: State) -> dict:
@@ -144,7 +150,11 @@ def route_after_understand(state: State) -> str:
 def route_after_lookup(state: State) -> str:
     if not state["order_result"]["found"]:
         return "not_found"
-    return "check_eligibility" if state["intent"] == "refund" else "status"
+    if state["intent"] == "refund":
+        return "check_eligibility"
+    if state["intent"] == "cancel":
+        return "cancel"
+    return "status"
 
 
 def route_after_eligibility(state: State) -> str:
@@ -162,6 +172,7 @@ builder.add_node("other", other_node)
 builder.add_node("lookup", lookup_node)
 builder.add_node("not_found", not_found_node)
 builder.add_node("status", status_node)
+builder.add_node("cancel", cancel_node)
 builder.add_node("check_eligibility", eligibility_node)
 builder.add_node("issue_refund", refund_node)
 builder.add_node("human_approval", approval_node)
@@ -192,11 +203,11 @@ builder.add_conditional_edges(
 # Poocha gaya ya baat adhoori hai: history rehti hai
 builder.add_edge("ask_info", END)
 builder.add_edge("other", END)
+builder.add_edge("not_found", END)
 
 # Kaam mukammal: history saaf karke khatam
-for node in ["status", "issue_refund", "rejected", "denied", "escalate"]:
+for node in ["status", "cancel", "issue_refund", "rejected", "denied", "escalate"]:
     builder.add_edge(node, "reset")
-builder.add_edge("not_found", END)
 builder.add_edge("reset", END)
 
 graph = builder.compile(checkpointer=MemorySaver())

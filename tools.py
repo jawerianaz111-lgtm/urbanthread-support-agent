@@ -17,6 +17,9 @@ ORDERS = {
     "1237": {"email": "hina@example.com", "status": "delivered",
              "item": "Winter Coat", "total": 150.0,
              "delivered_on": "2026-12-05", "final_sale": False},
+    "1238": {"email": "zara@example.com", "status": "processing",
+             "item": "Silk Scarf", "total": 25.0,
+             "delivered_on": None, "final_sale": False},
 }
 
 
@@ -56,6 +59,17 @@ def check_refund_eligibility(order: dict, today=None) -> dict:
             "reason": "Within 30 days and under the limit"}
 
 
+def cancel_order(order: dict) -> dict:
+    """Sirf 'processing' order cancel ho sakta hai."""
+    if order["status"] == "cancelled":
+        return {"ok": False, "reason": "This order is already cancelled"}
+    if order["status"] != "processing":
+        return {"ok": False,
+                "reason": f"It is already {order['status']}. Please request a return or refund instead"}
+    order["status"] = "cancelled"
+    return {"ok": True}
+
+
 if __name__ == "__main__":
     fixed_today = date(2026, 12, 15)
     tests = [("1234", "ali@example.com"), ("1235", "sara@example.com"),
@@ -63,3 +77,5 @@ if __name__ == "__main__":
     for order_id, email in tests:
         result = lookup_order(order_id, email)
         print(order_id, check_refund_eligibility(result["order"], fixed_today))
+    print("cancel 1238:", cancel_order(lookup_order("1238", "zara@example.com")["order"]))
+    print("cancel 1234:", cancel_order(lookup_order("1234", "ali@example.com")["order"]))
