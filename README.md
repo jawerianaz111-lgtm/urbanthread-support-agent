@@ -81,8 +81,11 @@ is not fully deterministic.
 - Order cancellation is not implemented yet
 - Free-tier model limits can interrupt long test runs
 
-## Next steps
-- Connect to a real store system
+#real store system
 - Add order cancellation and more ticket types
 - Deploy online
-**Live demo:** https://urbanthread-support-agent-cxtabhwkusn3ctwsvop4ab.streamlit.app
+**Live demo:**
+https://urbanthread-support-agent-cxtabhwkusn3ctwsvop4ab.streamlit.app
+
+**Demo video:** 
+  https://youtu.be/pxRfClW3ApI
