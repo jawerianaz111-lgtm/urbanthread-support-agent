@@ -61,7 +61,10 @@ not by the AI. Results can vary slightly between runs because the AI model
 is not fully deterministic.
 
 ## Demo
-[Link to your demo video]
+
+**Live demo:** https://urbanthread-support-agent-cxtabhwkusn3ctwsvop4ab.streamlit.app
+
+**Demo video:** https://youtu.be/pxRfClW3ApI
 
 ## How to run
 1. Install Python 3.10+ and create a virtual environment
@@ -76,16 +79,11 @@ is not fully deterministic.
 - `app.py` - Streamlit demo
 - `eval.py` - test suite
 
-## Limitations
-- Uses a fake in-memory order database; a real store needs an integration (e.g. Shopify)
-- Order cancellation is not implemented yet
+## Known limitations
+- Very long messages can occasionally make the AI miss the order ID
 - Free-tier model limits can interrupt long test runs
 
-#real store system
-- Add order cancellation and more ticket types
-- Deploy online
-**Live demo:**
-https://urbanthread-support-agent-cxtabhwkusn3ctwsvop4ab.streamlit.app
-
-**Demo video:** 
-  https://youtu.be/pxRfClW3ApI
+## Next steps
+- Connect to a real store system (Shopify)
+- Add more ticket types (exchange, damaged item)
+- Add a website chat widget and WhatsApp
