@@ -64,7 +64,9 @@ is not fully deterministic.
 
 **Live demo:** https://urbanthread-support-agent-cxtabhwkusn3ctwsvop4ab.streamlit.app
 
-**Demo video:** https://youtu.be/pxRfClW3ApI
+
+**Demo video:** 
+https://youtu.be/pxRfClW3ApI
 
 ## How to run
 1. Install Python 3.10+ and create a virtual environment
@@ -80,6 +82,7 @@ is not fully deterministic.
 - `eval.py` - test suite
 
 ## Known limitations
+- Uses a fake in-memory order database; a real store needs an integration (e.g. Shopify)
 - Very long messages can occasionally make the AI miss the order ID
 - Free-tier model limits can interrupt long test runs
 
